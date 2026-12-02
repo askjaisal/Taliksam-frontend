@@ -1,38 +1,6 @@
 import { useEffect, useState } from 'react'
 import { api } from './lib/api'
 
-function Brand() {
-  return (
-    <div className="flex items-center gap-2 text-[#ed1717]">
-      <svg aria-hidden="true" className="size-6" fill="currentColor" viewBox="0 0 24 24">
-        <path d="M5 4a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-6h-3v5H6V7h5V4H5Z" />
-        <path d="M14 3v3h3.17l-6.1 6.1 2.12 2.12 6.1-6.1V11h3V3h-8.29Z" />
-      </svg>
-      <span className="text-xl font-extrabold tracking-tight">care mall</span>
-    </div>
-  )
-}
-
-function MarketGraphic() {
-  return (
-    <div className="market-graphic" aria-hidden="true">
-      <div className="market-link market-link-one" />
-      <div className="market-link market-link-two" />
-      <div className="market-link market-link-three" />
-      <div className="market-link market-link-four" />
-      <div className="market-node market-node-a"><span /></div>
-      <div className="market-node market-node-b"><span /></div>
-      <div className="market-node market-node-c"><span /></div>
-      <div className="market-node market-node-d"><span /></div>
-      <div className="market-node market-node-center">
-        <div className="market-grid">
-          <span /><span /><span /><span />
-        </div>
-      </div>
-    </div>
-  )
-}
-
 function getErrorMessage(error) {
   if (error.response?.status === 401) {
     return 'That email and password combination was not recognized.'
@@ -116,12 +84,10 @@ function App() {
     <main className="login-shell">
       <section className="brand-panel">
         <div className="brand-panel-inner">
-          <Brand />
           <div className="brand-copy">
             <h2>One control plane.</h2>
             <h2 className="accent-copy">Every market.</h2>
           </div>
-          <MarketGraphic />
         </div>
       </section>
 
@@ -241,7 +207,7 @@ function App() {
                   )}
                 </button>
               </form>
-              <p className="access-note">Access is restricted to authorized CareMall administrators.</p>
+              <p className="access-note">Access is restricted to authorized administrators.</p>
             </>
           )}
         </div>
