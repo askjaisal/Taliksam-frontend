@@ -372,7 +372,7 @@ button {
   gap: 5px;
 }
 
-.sidebar-nav button,
+.sidebar-nav a,
 .sidebar-signout {
   min-height: 44px;
   display: flex;
@@ -385,17 +385,19 @@ button {
   color: #526071;
   font-size: 13px;
   font-weight: 600;
+  font: inherit;
   text-align: left;
+  text-decoration: none;
   transition: color 140ms ease, background 140ms ease;
 }
 
-.sidebar-nav button:hover,
+.sidebar-nav a:hover,
 .sidebar-signout:hover {
   background: #f5f6f8;
   color: #17243b;
 }
 
-.sidebar-nav button.active {
+.sidebar-nav a.active {
   background: #f2f3f5;
   color: #17243b;
 }
@@ -408,7 +410,7 @@ button {
   text-align: center;
 }
 
-.sidebar-nav button.active .nav-icon { color: #ed1717; }
+.sidebar-nav a.active .nav-icon { color: #ed1717; }
 .sidebar-nav .admin-nav-label { margin-top: 25px; }
 
 .sidebar-signout {
@@ -548,7 +550,7 @@ button {
   margin-top: 20px;
 }
 
-.dashboard-shortcuts button {
+.dashboard-shortcuts a {
   min-width: 0;
   padding: 18px;
   border: 1px solid #e9edf4;
@@ -559,10 +561,11 @@ button {
   gap: 13px;
   color: #283952;
   text-align: left;
+  text-decoration: none;
   transition: border-color 140ms ease, transform 140ms ease;
 }
 
-.dashboard-shortcuts button:hover {
+.dashboard-shortcuts a:hover {
   transform: translateY(-2px);
   border-color: #f1a4a4;
 }
@@ -579,7 +582,7 @@ button {
   font-size: 22px;
 }
 
-.dashboard-shortcuts button > span:nth-child(2) {
+.dashboard-shortcuts a > span:nth-child(2) {
   min-width: 0;
   display: flex;
   flex-direction: column;
@@ -757,7 +760,7 @@ button {
   .sidebar-label { display: none; }
   .sidebar-nav { flex-direction: row; overflow-x: auto; padding-top: 6px; }
   .sidebar-nav .admin-nav-label { display: none; }
-  .sidebar-nav button {
+  .sidebar-nav a {
     min-height: 38px;
     flex: 0 0 auto;
     padding: 0 14px;

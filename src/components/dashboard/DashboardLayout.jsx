@@ -1,33 +1,30 @@
 import Sidebar from './Sidebar'
+import { Outlet, useLocation } from 'react-router-dom'
 
 const pageTitles = {
-  dashboard: 'Dashboard',
-  'create-admin': 'Create admin',
-  admins: 'Admin list',
+  '/dashboard': 'Dashboard',
+  '/admins/new': 'Create admin',
+  '/admins': 'Admin list',
 }
 
 function DashboardLayout({
   admin,
-  activePage,
   canManageAdmins,
   error,
   isSigningOut,
   onNavigate,
-  onAdminList,
   onSignOut,
-  children,
 }) {
-  const visiblePage = canManageAdmins ? activePage : 'dashboard'
-  const pageTitle = pageTitles[visiblePage] || pageTitles.dashboard
+  const { pathname } = useLocation()
+  const pageTitle = pageTitles[pathname] || pageTitles['/dashboard']
   const initial = (admin.name || 'A').trim().charAt(0).toUpperCase()
 
   return (
     <div className="dashboard-shell">
       <Sidebar
-        activePage={visiblePage}
         canManageAdmins={canManageAdmins}
         isSigningOut={isSigningOut}
-        onNavigate={(page) => page === 'admins' ? onAdminList() : onNavigate(page)}
+        onNavigate={onNavigate}
         onSignOut={onSignOut}
       />
       <main className="dashboard-main">
@@ -43,7 +40,7 @@ function DashboardLayout({
         </header>
         <section className="dashboard-content">
           {error && <p className="error-message" role="alert">{error}</p>}
-          {children}
+          <Outlet />
         </section>
       </main>
     </div>

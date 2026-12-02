@@ -1,10 +1,24 @@
 import { useEffect, useState } from 'react'
+import {
+  Navigate,
+  Outlet,
+  Route,
+  Routes,
+  useLocation,
+  useNavigate,
+} from 'react-router-dom'
+import { api } from './lib/api'
+import DashboardLayout from './components/dashboard/DashboardLayout'
 import AdminListPage from './pages/AdminListPage'
 import CreateAdminPage from './pages/CreateAdminPage'
 import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
-import DashboardLayout from './components/dashboard/DashboardLayout'
-import { api } from './lib/api'
+
+const pagePaths = {
+  dashboard: '/dashboard',
+  'create-admin': '/admins/new',
+  admins: '/admins',
+}
 
 function getErrorMessage(error) {
   if (error.response?.status === 401) {
@@ -18,7 +32,23 @@ function getErrorMessage(error) {
   return 'Could not connect to Talkisam. Check that the backend is running and try again.'
 }
 
+function RequireAdmin({ admin }) {
+  const location = useLocation()
+
+  return admin
+    ? <Outlet />
+    : <Navigate to="/login" replace state={{ from: location }} />
+}
+
+function RequireSuperAdmin({ admin }) {
+  return admin?.role === 'super_admin'
+    ? <Outlet />
+    : <Navigate to="/dashboard" replace />
+}
+
 function App() {
+  const navigate = useNavigate()
+  const location = useLocation()
   const [admin, setAdmin] = useState(null)
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
@@ -27,9 +57,8 @@ function App() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
-  const [activePage, setActivePage] = useState('dashboard')
   const [admins, setAdmins] = useState([])
-  const [isLoadingAdmins, setIsLoadingAdmins] = useState(false)
+  const [isLoadingAdmins, setIsLoadingAdmins] = useState(true)
   const [adminName, setAdminName] = useState('')
   const [newAdminEmail, setNewAdminEmail] = useState('')
   const [newAdminPassword, setNewAdminPassword] = useState('')
@@ -59,7 +88,7 @@ function App() {
   }, [])
 
   useEffect(() => {
-    if (admin?.role !== 'super_admin' || activePage !== 'admins') return undefined
+    if (admin?.role !== 'super_admin' || location.pathname !== '/admins') return undefined
 
     let active = true
 
@@ -81,7 +110,7 @@ function App() {
     return () => {
       active = false
     }
-  }, [admin, activePage])
+  }, [admin, location.pathname])
 
   async function handleLogin(event) {
     event.preventDefault()
@@ -96,8 +125,8 @@ function App() {
       }
 
       setAdmin(data.user)
-      setActivePage('dashboard')
       setPassword('')
+      navigate('/dashboard', { replace: true })
     } catch (loginError) {
       setError(loginError.response ? getErrorMessage(loginError) : 'Unable to reach the login service.')
     } finally {
@@ -112,8 +141,8 @@ function App() {
     try {
       await api.post('/auth/logout')
       setAdmin(null)
-      setActivePage('dashboard')
       setPassword('')
+      navigate('/login', { replace: true })
     } catch {
       setError('Could not end your session. Please try again.')
     } finally {
@@ -121,17 +150,22 @@ function App() {
     }
   }
 
-  function navigateTo(page) {
+  function prepareNavigation(page) {
     setAdminError('')
     setAdminMessage('')
-    setActivePage(page)
+
+    if (page === 'admins' && location.pathname !== pagePaths.admins) {
+      setIsLoadingAdmins(true)
+    }
+  }
+
+  function navigateTo(page) {
+    prepareNavigation(page)
+    navigate(pagePaths[page])
   }
 
   function openAdminList() {
-    setAdminError('')
-    setAdminMessage('')
-    if (activePage !== 'admins') setIsLoadingAdmins(true)
-    setActivePage('admins')
+    prepareNavigation('admins')
   }
 
   async function handleCreateAdmin(event) {
@@ -151,7 +185,7 @@ function App() {
       setNewAdminPassword('')
       setAdminMessage('Admin account created successfully.')
       setIsLoadingAdmins(true)
-      setActivePage('admins')
+      navigate('/admins')
     } catch (requestError) {
       setAdminError(
         requestError.response?.data?.error || 'Unable to create the admin account.',
@@ -161,77 +195,106 @@ function App() {
     }
   }
 
-  if (!isCheckingSession && admin) {
-    const canManageAdmins = admin.role === 'super_admin'
-    const visiblePage = canManageAdmins ? activePage : 'dashboard'
+  const canManageAdmins = admin?.role === 'super_admin'
 
-    let pageContent
-
-    if (visiblePage === 'create-admin' && canManageAdmins) {
-      pageContent = (
-        <CreateAdminPage
-          email={newAdminEmail}
-          error={adminError}
-          isCreating={isCreatingAdmin}
-          message={adminMessage}
-          name={adminName}
-          onEmailChange={setNewAdminEmail}
-          onNameChange={setAdminName}
-          onPasswordChange={setNewAdminPassword}
-          onSubmit={handleCreateAdmin}
-          password={newAdminPassword}
-        />
-      )
-    } else if (visiblePage === 'admins' && canManageAdmins) {
-      pageContent = (
-        <AdminListPage
-          admins={admins}
-          error={adminError}
-          isLoading={isLoadingAdmins}
-          message={adminMessage}
-          onCreateAdmin={() => navigateTo('create-admin')}
-        />
-      )
-    } else {
-      pageContent = (
-        <DashboardPage
-          admin={admin}
-          canManageAdmins={canManageAdmins}
-          onAdminList={openAdminList}
-          onNavigate={navigateTo}
-        />
-      )
-    }
-
+  if (isCheckingSession) {
     return (
-      <DashboardLayout
-        activePage={visiblePage}
-        admin={admin}
-        canManageAdmins={canManageAdmins}
+      <LoginPage
+        email={email}
         error={error}
-        isSigningOut={isSigningOut}
-        onAdminList={openAdminList}
-        onNavigate={navigateTo}
-        onSignOut={handleSignOut}
-      >
-        {pageContent}
-      </DashboardLayout>
+        isCheckingSession
+        isSubmitting={false}
+        onEmailChange={setEmail}
+        onPasswordChange={setPassword}
+        onPasswordVisibilityChange={() => setShowPassword((visible) => !visible)}
+        onSubmit={handleLogin}
+        password={password}
+        showPassword={showPassword}
+      />
     )
   }
 
   return (
-    <LoginPage
-      email={email}
-      error={error}
-      isCheckingSession={isCheckingSession}
-      isSubmitting={isSubmitting}
-      onEmailChange={setEmail}
-      onPasswordChange={setPassword}
-      onPasswordVisibilityChange={() => setShowPassword((visible) => !visible)}
-      onSubmit={handleLogin}
-      password={password}
-      showPassword={showPassword}
-    />
+    <Routes>
+      <Route
+        path="/login"
+        element={admin
+          ? <Navigate to="/dashboard" replace />
+          : (
+            <LoginPage
+              email={email}
+              error={error}
+              isCheckingSession={false}
+              isSubmitting={isSubmitting}
+              onEmailChange={setEmail}
+              onPasswordChange={setPassword}
+              onPasswordVisibilityChange={() => setShowPassword((visible) => !visible)}
+              onSubmit={handleLogin}
+              password={password}
+              showPassword={showPassword}
+            />
+          )}
+      />
+      <Route element={<RequireAdmin admin={admin} />}>
+        <Route
+          element={(
+            <DashboardLayout
+              admin={admin}
+              canManageAdmins={canManageAdmins}
+              error={error}
+              isSigningOut={isSigningOut}
+              onNavigate={prepareNavigation}
+              onSignOut={handleSignOut}
+            />
+          )}
+        >
+          <Route
+            path="/dashboard"
+            element={(
+              <DashboardPage
+                admin={admin}
+                canManageAdmins={canManageAdmins}
+                onAdminList={openAdminList}
+                onNavigate={prepareNavigation}
+              />
+            )}
+          />
+          <Route element={<RequireSuperAdmin admin={admin} />}>
+            <Route
+              path="/admins/new"
+              element={(
+                <CreateAdminPage
+                  email={newAdminEmail}
+                  error={adminError}
+                  isCreating={isCreatingAdmin}
+                  message={adminMessage}
+                  name={adminName}
+                  onEmailChange={setNewAdminEmail}
+                  onNameChange={setAdminName}
+                  onPasswordChange={setNewAdminPassword}
+                  onSubmit={handleCreateAdmin}
+                  password={newAdminPassword}
+                />
+              )}
+            />
+            <Route
+              path="/admins"
+              element={(
+                <AdminListPage
+                  admins={admins}
+                  error={adminError}
+                  isLoading={isLoadingAdmins}
+                  message={adminMessage}
+                  onCreateAdmin={() => navigateTo('create-admin')}
+                />
+              )}
+            />
+          </Route>
+        </Route>
+      </Route>
+      <Route path="/" element={<Navigate to={admin ? '/dashboard' : '/login'} replace />} />
+      <Route path="*" element={<Navigate to={admin ? '/dashboard' : '/login'} replace />} />
+    </Routes>
   )
 }
 

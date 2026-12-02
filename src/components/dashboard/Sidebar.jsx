@@ -1,5 +1,6 @@
+import { NavLink } from 'react-router-dom'
+
 function Sidebar({
-  activePage,
   canManageAdmins,
   isSigningOut,
   onNavigate,
@@ -12,30 +13,33 @@ function Sidebar({
         <span>Talkisam <small>Admin</small></span>
       </div>
       <nav className="sidebar-nav" aria-label="Dashboard navigation">
-        <button
-          className={activePage === 'dashboard' ? 'active' : ''}
+        <NavLink
+          className={({ isActive }) => isActive ? 'active' : ''}
           onClick={() => onNavigate('dashboard')}
-          type="button"
+          end
+          to="/dashboard"
         >
           <span className="nav-icon">⌂</span> Dashboard
-        </button>
+        </NavLink>
         {canManageAdmins && (
           <>
             <p className="sidebar-label admin-nav-label">ADMINISTRATION</p>
-            <button
-              className={activePage === 'create-admin' ? 'active' : ''}
+            <NavLink
+              className={({ isActive }) => isActive ? 'active' : ''}
               onClick={() => onNavigate('create-admin')}
-              type="button"
+              end
+              to="/admins/new"
             >
               <span className="nav-icon">＋</span> Create admin
-            </button>
-            <button
-              className={activePage === 'admins' ? 'active' : ''}
+            </NavLink>
+            <NavLink
+              className={({ isActive }) => isActive ? 'active' : ''}
               onClick={() => onNavigate('admins')}
-              type="button"
+              end
+              to="/admins"
             >
               <span className="nav-icon">☷</span> Admin list
-            </button>
+            </NavLink>
           </>
         )}
       </nav>

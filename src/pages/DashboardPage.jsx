@@ -1,3 +1,5 @@
+import { Link } from 'react-router-dom'
+
 function DashboardPage({ admin, canManageAdmins, onNavigate, onAdminList }) {
   const initial = (admin.name || 'A').trim().charAt(0).toUpperCase()
 
@@ -18,16 +20,16 @@ function DashboardPage({ admin, canManageAdmins, onNavigate, onAdminList }) {
       </div>
       {canManageAdmins && (
         <div className="dashboard-shortcuts">
-          <button onClick={() => onNavigate('create-admin')} type="button">
+          <Link onClick={() => onNavigate('create-admin')} to="/admins/new">
             <span className="shortcut-icon">＋</span>
             <span><strong>Create an admin</strong><small>Add an administrator account</small></span>
             <span className="shortcut-arrow">→</span>
-          </button>
-          <button onClick={onAdminList} type="button">
+          </Link>
+          <Link onClick={onAdminList} to="/admins">
             <span className="shortcut-icon">☷</span>
             <span><strong>View admins</strong><small>See administrator accounts</small></span>
             <span className="shortcut-arrow">→</span>
-          </button>
+          </Link>
         </div>
       )}
     </>
