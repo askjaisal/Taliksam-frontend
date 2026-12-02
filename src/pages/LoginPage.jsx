@@ -16,7 +16,7 @@ function LoginPage({
         <div className="brand-panel-inner">
           <div className="brand-copy">
             <h2>One control plane.</h2>
-            <h2 className="accent-copy">Every market.</h2>
+            <h2 className="accent-copy">Every Admin.</h2>
           </div>
         </div>
       </section>
