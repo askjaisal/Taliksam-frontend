@@ -41,7 +41,7 @@ function CreateAdminPage({
           />
         </div>
         <div className="field-group">
-          <label htmlFor="admin-password">Temporary password</label>
+          <label htmlFor="admin-password">Admin password</label>
           <input
             autoComplete="new-password"
             id="admin-password"
