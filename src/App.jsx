@@ -1,4 +1,9 @@
 import { useEffect, useState } from 'react'
+import AdminListPage from './pages/AdminListPage'
+import CreateAdminPage from './pages/CreateAdminPage'
+import DashboardPage from './pages/DashboardPage'
+import LoginPage from './pages/LoginPage'
+import DashboardLayout from './components/dashboard/DashboardLayout'
 import { api } from './lib/api'
 
 function getErrorMessage(error) {
@@ -22,6 +27,15 @@ function App() {
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isSigningOut, setIsSigningOut] = useState(false)
   const [showPassword, setShowPassword] = useState(false)
+  const [activePage, setActivePage] = useState('dashboard')
+  const [admins, setAdmins] = useState([])
+  const [isLoadingAdmins, setIsLoadingAdmins] = useState(false)
+  const [adminName, setAdminName] = useState('')
+  const [newAdminEmail, setNewAdminEmail] = useState('')
+  const [newAdminPassword, setNewAdminPassword] = useState('')
+  const [isCreatingAdmin, setIsCreatingAdmin] = useState(false)
+  const [adminMessage, setAdminMessage] = useState('')
+  const [adminError, setAdminError] = useState('')
 
   useEffect(() => {
     let active = true
@@ -44,7 +58,32 @@ function App() {
     }
   }, [])
 
-  async function handleSubmit(event) {
+  useEffect(() => {
+    if (admin?.role !== 'super_admin' || activePage !== 'admins') return undefined
+
+    let active = true
+
+    api.get('/admins')
+      .then(({ data }) => {
+        if (active) setAdmins(data.admins)
+      })
+      .catch((requestError) => {
+        if (active) {
+          setAdminError(
+            requestError.response?.data?.error || 'Unable to load the admin list.',
+          )
+        }
+      })
+      .finally(() => {
+        if (active) setIsLoadingAdmins(false)
+      })
+
+    return () => {
+      active = false
+    }
+  }, [admin, activePage])
+
+  async function handleLogin(event) {
     event.preventDefault()
     setError('')
     setIsSubmitting(true)
@@ -57,6 +96,7 @@ function App() {
       }
 
       setAdmin(data.user)
+      setActivePage('dashboard')
       setPassword('')
     } catch (loginError) {
       setError(loginError.response ? getErrorMessage(loginError) : 'Unable to reach the login service.')
@@ -72,6 +112,7 @@ function App() {
     try {
       await api.post('/auth/logout')
       setAdmin(null)
+      setActivePage('dashboard')
       setPassword('')
     } catch {
       setError('Could not end your session. Please try again.')
@@ -80,139 +121,117 @@ function App() {
     }
   }
 
+  function navigateTo(page) {
+    setAdminError('')
+    setAdminMessage('')
+    setActivePage(page)
+  }
+
+  function openAdminList() {
+    setAdminError('')
+    setAdminMessage('')
+    if (activePage !== 'admins') setIsLoadingAdmins(true)
+    setActivePage('admins')
+  }
+
+  async function handleCreateAdmin(event) {
+    event.preventDefault()
+    setAdminError('')
+    setAdminMessage('')
+    setIsCreatingAdmin(true)
+
+    try {
+      await api.post('/admins', {
+        name: adminName,
+        email: newAdminEmail,
+        password: newAdminPassword,
+      })
+      setAdminName('')
+      setNewAdminEmail('')
+      setNewAdminPassword('')
+      setAdminMessage('Admin account created successfully.')
+      setIsLoadingAdmins(true)
+      setActivePage('admins')
+    } catch (requestError) {
+      setAdminError(
+        requestError.response?.data?.error || 'Unable to create the admin account.',
+      )
+    } finally {
+      setIsCreatingAdmin(false)
+    }
+  }
+
+  if (!isCheckingSession && admin) {
+    const canManageAdmins = admin.role === 'super_admin'
+    const visiblePage = canManageAdmins ? activePage : 'dashboard'
+
+    let pageContent
+
+    if (visiblePage === 'create-admin' && canManageAdmins) {
+      pageContent = (
+        <CreateAdminPage
+          email={newAdminEmail}
+          error={adminError}
+          isCreating={isCreatingAdmin}
+          message={adminMessage}
+          name={adminName}
+          onEmailChange={setNewAdminEmail}
+          onNameChange={setAdminName}
+          onPasswordChange={setNewAdminPassword}
+          onSubmit={handleCreateAdmin}
+          password={newAdminPassword}
+        />
+      )
+    } else if (visiblePage === 'admins' && canManageAdmins) {
+      pageContent = (
+        <AdminListPage
+          admins={admins}
+          error={adminError}
+          isLoading={isLoadingAdmins}
+          message={adminMessage}
+          onCreateAdmin={() => navigateTo('create-admin')}
+        />
+      )
+    } else {
+      pageContent = (
+        <DashboardPage
+          admin={admin}
+          canManageAdmins={canManageAdmins}
+          onAdminList={openAdminList}
+          onNavigate={navigateTo}
+        />
+      )
+    }
+
+    return (
+      <DashboardLayout
+        activePage={visiblePage}
+        admin={admin}
+        canManageAdmins={canManageAdmins}
+        error={error}
+        isSigningOut={isSigningOut}
+        onAdminList={openAdminList}
+        onNavigate={navigateTo}
+        onSignOut={handleSignOut}
+      >
+        {pageContent}
+      </DashboardLayout>
+    )
+  }
+
   return (
-    <main className="login-shell">
-      <section className="brand-panel">
-        <div className="brand-panel-inner">
-          <div className="brand-copy">
-            <h2>One control plane.</h2>
-            <h2 className="accent-copy">Every market.</h2>
-          </div>
-        </div>
-      </section>
-
-      <section className="form-panel">
-        <div className="login-card">
-          {isCheckingSession ? (
-            <div className="checking-state">
-              <span className="spinner" />
-              <p>Checking your secure session...</p>
-            </div>
-          ) : admin ? (
-            <div className="signed-in-state">
-              <div className="avatar">
-                {(admin.name || 'A').trim().charAt(0).toUpperCase()}
-              </div>
-              <p className="eyebrow">Secure session active</p>
-              <h1>Welcome, {admin.name}</h1>
-              <p className="session-email">{admin.email}</p>
-              <div className="role-badge">
-                {admin.role.replace('_', ' ')}
-              </div>
-              <p className="session-copy">
-                You are signed in to the Talkisam administration portal.
-              </p>
-              {error && (
-                <p className="error-message" role="alert">
-                  {error}
-                </p>
-              )}
-              <button
-                className="sign-out-button"
-                disabled={isSigningOut}
-                onClick={handleSignOut}
-                type="button"
-              >
-                {isSigningOut ? 'Signing out...' : 'Sign out'}
-              </button>
-            </div>
-          ) : (
-            <>
-              <div className="login-heading">
-                <p className="eyebrow">Control plane</p>
-                <h1>Welcome back</h1>
-                <p>Sign in to the admin panel</p>
-              </div>
-
-              {error && (
-                <div className="error-message" role="alert">
-                  {error}
-                </div>
-              )}
-
-              <form className="login-form" onSubmit={handleSubmit}>
-                <div className="field-group">
-                  <label htmlFor="email">
-                    Email address
-                  </label>
-                  <div className="input-wrap">
-                    <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
-                      <path d="M3.5 6.5h17v11h-17v-11Zm.5 1.5 8 5.25L20 8" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
-                    </svg>
-                    <input
-                      autoComplete="username"
-                      id="email"
-                      name="email"
-                      onChange={(event) => setEmail(event.target.value)}
-                      placeholder="superadmin@gmail.com"
-                      required
-                      type="email"
-                      value={email}
-                    />
-                  </div>
-                </div>
-
-                <div className="field-group">
-                  <label htmlFor="password">
-                    Password
-                  </label>
-                  <div className="input-wrap">
-                    <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
-                      <path d="M7.5 10V7.5a4.5 4.5 0 0 1 9 0V10M6 10h12v10H6V10Z" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.5" />
-                      <path d="M12 14v2" stroke="currentColor" strokeLinecap="round" strokeWidth="1.5" />
-                    </svg>
-                    <input
-                      autoComplete="current-password"
-                      id="password"
-                      name="password"
-                      onChange={(event) => setPassword(event.target.value)}
-                      required
-                      type={showPassword ? 'text' : 'password'}
-                      value={password}
-                    />
-                    <button
-                      aria-label={showPassword ? 'Hide password' : 'Show password'}
-                      className="password-toggle"
-                      onClick={() => setShowPassword((visible) => !visible)}
-                      type="button"
-                    >
-                      <svg aria-hidden="true" fill="none" viewBox="0 0 24 24">
-                        <path d="M2.5 12s3.5-5 9.5-5 9.5 5 9.5 5-3.5 5-9.5 5-9.5-5-9.5-5Z" stroke="currentColor" strokeLinejoin="round" strokeWidth="1.5" />
-                        <circle cx="12" cy="12" r="2.5" stroke="currentColor" strokeWidth="1.5" />
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  className="submit-button"
-                  disabled={isSubmitting}
-                  type="submit"
-                >
-                  {isSubmitting ? 'Signing in...' : 'Sign in'}
-                  {!isSubmitting && (
-                    <svg aria-hidden="true" fill="none" viewBox="0 0 20 20">
-                      <path d="M4 10h12m-5-5 5 5-5 5" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="1.7" />
-                    </svg>
-                  )}
-                </button>
-              </form>
-              <p className="access-note">Access is restricted to authorized administrators.</p>
-            </>
-          )}
-        </div>
-      </section>
-    </main>
+    <LoginPage
+      email={email}
+      error={error}
+      isCheckingSession={isCheckingSession}
+      isSubmitting={isSubmitting}
+      onEmailChange={setEmail}
+      onPasswordChange={setPassword}
+      onPasswordVisibilityChange={() => setShowPassword((visible) => !visible)}
+      onSubmit={handleLogin}
+      password={password}
+      showPassword={showPassword}
+    />
   )
 }
 
