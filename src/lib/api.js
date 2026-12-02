@@ -1,3 +1,4 @@
+
 import axios from 'axios'
 
 export function getApiUrl() {
@@ -11,7 +12,7 @@ export function getApiUrl() {
     return 'http://localhost:5000'
   }
 
-  throw new Error('Set VITE_API_URL to the backend origin before deploying.')
+  return 'https://talkisam-erp.onrender.com'
 }
 
 export const API_URL = getApiUrl()
